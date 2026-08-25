@@ -16,7 +16,9 @@ const pageMeta = {
   'video-device': { name: '视频设备管理', path: ['设备与算法管理'] },
   'video-device-add': { name: '新增视频设备', path: ['设备与算法管理', '视频设备管理'] },
   'sensor': { name: '传感器管理', path: ['设备与算法管理'] },
+  'sensor-add': { name: '新增传感器', path: ['设备与算法管理', '传感器管理'] },
   'algo-box': { name: '算法盒子管理', path: ['设备与算法管理'] },
+  'algobox-add': { name: '新增算法盒子', path: ['设备与算法管理', '算法盒子管理'] },
   // 现场作业管理
   'plan-maintain': { name: '作业计划维护', path: ['现场作业管理', '作业计划管理'] },
   'plan-maintain-add': { name: '新增作业计划', path: ['现场作业管理', '作业计划管理', '作业计划维护'] },
