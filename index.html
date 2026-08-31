@@ -1932,7 +1932,12 @@
               </div>
               <div class="form-item">
                 <label><span class="required">*</span>申请人</label>
-                <input type="text" id="reporter" placeholder="作业计划报备人">
+                <input type="hidden" id="reporter" value="李明">
+                <div class="person-selector auto-filled" id="applicant-selector" onclick="selectApplicant()">
+                  <span class="person-name" id="applicant-name">李明（安全工程师·一车间）</span>
+                  <button type="button" class="select-btn">选择</button>
+                </div>
+                <div class="hint">默认当前登录用户；代他人发起时可调整为具备申请权限的人员</div>
               </div>
               <div class="form-item full-row">
                 <label><span class="required">*</span>作业内容</label>
@@ -2004,14 +2009,14 @@
             <div class="form-section-title">编制与安全交底</div>
             <div class="alert-box" style="margin-bottom:12px;">
               <span class="icon">i</span>
-              <span>以下字段用于GB 30871-2022票面"编制人/初审人/交底人/接受交底人"，编制人默认取当前登录用户，安全交底人单独指定，接受交底人系统自动汇总</span>
+              <span>以下字段用于GB 30871-2022票面"编制人/初审人/交底人/接受交底人"，编制人默认取当前登录用户，安全交底人单独指定；接受交底人随作业人员自动带入，可补充或移除</span>
             </div>
             <div class="form-grid two-col-layout">
               <div class="form-item">
                 <label><span class="required">*</span>编制人</label>
                 <div class="person-selector auto-filled" id="compiler-selector" onclick="selectCompiler()">
                   <span class="person-name" id="compiler-name">李明（安全工程师）</span>
-                  <button class="select-btn">修改</button>
+                  <button class="select-btn">选择</button>
                 </div>
                 <div class="hint">默认取当前登录用户，支持修改。GB 30871要求编制人负责补充其他安全措施并签名</div>
               </div>
@@ -2019,7 +2024,7 @@
                 <label>动火措施初审人</label>
                 <div class="person-selector auto-filled" id="reviewer-selector" onclick="selectReviewer()">
                   <span class="person-name" id="reviewer-name">赵强（车间安全员·一车间）</span>
-                  <button class="select-btn">修改</button>
+                  <button class="select-btn">选择</button>
                 </div>
                 <div class="hint">GB 30871动火作业票专有字段，按申请单位自动匹配车间安全员，支持修改</div>
               </div>
@@ -2033,8 +2038,11 @@
               </div>
               <div class="form-item">
                 <label>接受交底人</label>
-                <input type="text" id="accept-briefing" value="" readonly="" placeholder="系统自动汇总：作业负责人+监护人+作业人员">
-                <div class="hint">系统自动汇总，无需手动填写</div>
+                <div class="person-selector" id="accept-briefing-selector" onclick="selectBriefingRecipients()">
+                  <span class="person-placeholder" id="accept-briefing-name">请选择接受交底人</span>
+                  <button type="button" class="select-btn">选择</button>
+                </div>
+                <div class="hint">已随作业人员自动带入；可补充监护人、临时协作人员，或移除无需交底人员</div>
               </div>
             </div>
           </div>

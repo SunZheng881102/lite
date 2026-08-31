@@ -288,13 +288,15 @@ function showTicketAlerts(number) {
 function onWorkPlanSelect() {
   const planId = document.getElementById('work-plan-select').value;
   const hint = document.getElementById('plan-hint');
+  briefingRecipientsManuallyAdjusted = false;
+  selectedBriefingRecipientIds = [];
 
   if (!planId) {
     // 清空所有字段
     document.getElementById('work-type-select').value = '';
     document.getElementById('apply-unit').value = '';
     document.getElementById('work-location').value = '';
-    document.getElementById('reporter').value = '';
+    syncApplicant('李明', '李明（安全工程师·一车间）');
     document.getElementById('work-content').value = '';
     document.getElementById('plan-start').value = '';
     document.getElementById('plan-end').value = '';
@@ -311,6 +313,7 @@ function onWorkPlanSelect() {
     hint.textContent = '选择作业计划后，作业类型、申请单位、作业地点、作业内容、作业时间、作业负责人等9项基础信息将自动带出';
     hint.style.color = '';
     onWorkTypeChange();
+    updateAcceptBriefing();
     return;
   }
 
@@ -321,7 +324,8 @@ function onWorkPlanSelect() {
   document.getElementById('work-type-select').value = plan.type;
   document.getElementById('apply-unit').value = plan.applyUnit;
   document.getElementById('work-location').value = plan.location;
-  document.getElementById('reporter').value = plan.reporter;
+  // 申请人默认取当前登录用户，不随作业计划报备人覆盖
+  syncApplicant('李明', '李明（安全工程师·一车间）');
   document.getElementById('work-content').value = plan.content;
   document.getElementById('plan-start').value = plan.start;
   document.getElementById('plan-end').value = plan.end;
@@ -336,6 +340,7 @@ function onWorkPlanSelect() {
     if (el) el.classList.add('auto-filled');
   });
   document.getElementById('leader-selector').classList.add('auto-filled');
+  updateAcceptBriefing();
 
   // 自动带出作业类型专有字段
   clearExtraFields();
@@ -401,6 +406,8 @@ const personnelDB = [
 const certTypeMap = Object.fromEntries(WORK_TYPE_CATALOG.map(function(item) { return [item.id, item.certType]; }));
 
 let selectedWorkerIds = [];
+let selectedBriefingRecipientIds = [];
+let briefingRecipientsManuallyAdjusted = false;
 
 function renderWorkerList(searchTerm) {
   const workType = document.getElementById('work-type-select').value;
@@ -513,6 +520,7 @@ function selectAllWorkers() {
   if (selectedWorkerIds.length > 0) {
     document.getElementById('worker-picker').classList.add('auto-filled');
   }
+  updateAcceptBriefing();
 }
 
 function clearWorkers() {
@@ -521,6 +529,7 @@ function clearWorkers() {
   if (searchInput) searchInput.value = '';
   renderWorkerList('');
   document.getElementById('worker-picker').classList.remove('auto-filled');
+  updateAcceptBriefing();
 }
 
 function removeWorker(id) {
@@ -531,6 +540,7 @@ function removeWorker(id) {
   if (selectedWorkerIds.length === 0) {
     document.getElementById('worker-picker').classList.remove('auto-filled');
   }
+  updateAcceptBriefing();
 }
 
 function updateSelectedDisplay() {
@@ -594,28 +604,73 @@ function selectPerson(target) {
   }
 }
 
-// 接受交底人自动汇总：作业负责人 + 监护人 + 所有作业人员
+// 接受交底人默认随作业人员带入，支持在人员选择器中调整
 function updateAcceptBriefing() {
-  var names = [];
-  var leaderEl = document.getElementById('leader-name');
-  var supEl = document.getElementById('supervisor-name');
-  if (leaderEl && leaderEl.textContent) {
-    var leaderName = leaderEl.textContent.split('（')[0];
-    if (leaderName) names.push(leaderName);
+  if (!briefingRecipientsManuallyAdjusted) {
+    var defaultIds = [];
+    selectedWorkerIds.forEach(function(id) {
+      if (defaultIds.indexOf(id) === -1) defaultIds.push(id);
+    });
+    selectedBriefingRecipientIds = defaultIds;
   }
-  if (supEl && supEl.textContent) {
-    var supName = supEl.textContent.split('（')[0];
-    if (supName) names.push(supName);
+
+  var recipientData = getBriefingRecipientData();
+  var names = selectedBriefingRecipientIds.map(function(id) {
+    var person = recipientData.find(function(item) { return item.id === id; });
+    return person ? person.name : '';
+  }).filter(function(name) { return name; });
+  var el = document.getElementById('accept-briefing-name');
+  var selector = document.getElementById('accept-briefing-selector');
+  if (!el || !selector) return;
+  if (names.length) {
+    el.textContent = names.join('、');
+    el.className = 'person-name';
+    selector.classList.add('auto-filled');
+  } else {
+    el.textContent = '请选择接受交底人';
+    el.className = 'person-placeholder';
+    selector.classList.remove('auto-filled');
   }
-  selectedWorkerIds.forEach(function(id) {
-    var p = personnelDB.find(function(item) { return item.id === id; });
-    if (p) names.push(p.name);
+}
+
+function getBriefingRecipientData() {
+  var data = personnelDB.filter(function(p) { return p.valid; }).map(function(p) {
+    return { id: p.id, name: p.name, tag: p.role + '·' + p.certType };
   });
-  var el = document.getElementById('accept-briefing');
-  if (el) {
-    el.value = names.join('、');
-    el.classList.add('auto-filled');
+  supervisorDB.filter(function(p) { return p.valid; }).forEach(function(p) {
+    data.push({ id: p.id, name: p.name, tag: p.role + '·' + p.certType });
+  });
+  return data;
+}
+
+function selectBriefingRecipients() {
+  openTransferModal('briefingRecipients', '调整接受交底人', getBriefingRecipientData(), false, selectedBriefingRecipientIds);
+}
+
+function selectApplicant() {
+  var applicantData = [
+    { id:'A001', name:'李明', tag:'安全工程师·一车间' },
+    { id:'A002', name:'王华', tag:'安全工程师·二车间' },
+    { id:'A003', name:'张勇', tag:'安全工程师·储运车间' },
+    { id:'A004', name:'陈静', tag:'安全工程师·安全环保部' }
+  ];
+  openTransferModal('applicant', '请选择申请人', applicantData, true);
+}
+
+/*
+ * 兼容原票面逻辑：申请人以隐藏字段提供给生成和校验流程；
+ * 页面展示统一使用人员选择控件。
+ */
+function syncApplicant(value, displayText) {
+  var reporter = document.getElementById('reporter');
+  var name = document.getElementById('applicant-name');
+  if (reporter) reporter.value = value;
+  if (name) {
+    name.textContent = displayText || value;
+    name.className = 'person-name';
   }
+  var selector = document.getElementById('applicant-selector');
+  if (selector) selector.classList.add('auto-filled');
 }
 
 function onWorkTypeChange() {
@@ -1552,11 +1607,11 @@ if (typeof document !== 'undefined') {
     // ===== Transfer Modal (Person Selector) =====
     var transferState = { target: '', dataSource: [], selectedLeft: [], selectedRight: [], singleSelect: true };
 
-    function openTransferModal(target, title, dataSource, singleSelect) {
+    function openTransferModal(target, title, dataSource, singleSelect, presetSelected) {
       transferState.target = target;
       transferState.dataSource = dataSource;
       transferState.selectedLeft = [];
-      transferState.selectedRight = [];
+      transferState.selectedRight = (presetSelected || []).slice();
       transferState.singleSelect = singleSelect !== false;
 
       document.getElementById('transfer-title').textContent = title;
@@ -1657,7 +1712,7 @@ if (typeof document !== 'undefined') {
     }
 
     function confirmTransfer() {
-      if (transferState.selectedRight.length === 0) {
+      if (transferState.selectedRight.length === 0 && transferState.target !== 'briefingRecipients') {
         alert('请至少选择一位人员');
         return;
       }
@@ -1685,6 +1740,12 @@ if (typeof document !== 'undefined') {
         document.getElementById('compiler-name').textContent = displayText;
         document.getElementById('compiler-name').className = 'person-name';
         document.getElementById('compiler-selector').classList.add('auto-filled');
+      } else if (target === 'applicant') {
+        var applicant = transferState.dataSource.find(function(item) { return item.id === transferState.selectedRight[0]; });
+        if (applicant) syncApplicant(applicant.name, displayText);
+      } else if (target === 'briefingRecipients') {
+        selectedBriefingRecipientIds = transferState.selectedRight.slice();
+        briefingRecipientsManuallyAdjusted = true;
       } else if (target === 'reviewer') {
         document.getElementById('reviewer-name').textContent = displayText;
         document.getElementById('reviewer-name').className = 'person-name';
