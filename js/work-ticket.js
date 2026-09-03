@@ -166,6 +166,13 @@ function riskClass(level) {
   return { high: 'risk-high', medium: 'risk-medium', low: 'risk-low' }[level] || '';
 }
 
+function workLevel(ticket, index) {
+  if (ticket.type === '动火作业') return ['特级', '一级', '二级', '三级'][index % 4];
+  if (ticket.type === '高处作业') return index % 2 ? '二级' : '一级';
+  if (ticket.type === '吊装作业') return index % 2 ? '二级' : '一级';
+  return '一级';
+}
+
 function typeTag(type) {
   const w = 'display:inline-block;text-align:center;min-width:64px;';
   const workType = WORK_TYPE_CATALOG.find(function(item) { return item.name === type; });
@@ -197,14 +204,14 @@ function renderLedgerTable() {
       <td>${t.applicant}</td>
       <td class="mono">${t.applyTime}</td>
       <td class="mono">${t.expire}</td>
-      <td class="center"><span class="${riskClass(t.risk)}">${t.riskText}</span></td>
+      <td class="center"><span class="tag tag-info">${workLevel(t, i)}</span></td>
       <td class="center">${statusTag(t.status)}</td>
       <td>${t.approver}</td>
       <td class="center action-cell">
         <button class="btn-text" onclick="${viewAction}">查看</button>
         ${ticketSnapshots[t.no] ? '<button class="btn-text" onclick="showTicketAlerts(\'' + t.no + '\')">预警规则</button>' : ''}
         ${t.status === 'executing' ? '<button class="btn-text" onclick="monitorTicket()">监控</button>' : ''}
-        <button class="btn-text" onclick="alert('打印作业票：' + '${t.no}' + '，A4竖版含电子签章')">打印</button>
+        ${t.status !== 'voided' && t.status !== 'pending' ? '<button class="btn-text" onclick="closeModal(\'modal-ticket-detail\');showModal(\'modal-ticket-device\')">设备</button>' : ''}
         ${t.status === 'pending' || t.status === 'executing' ? '<button class="btn-text danger">作废</button>' : ''}
       </td>
     </tr>

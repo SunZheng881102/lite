@@ -6,7 +6,18 @@ function showPlatformJump() { showModal('modal-platform'); }
 function showSwitchJob() { renderJobList(); showModal('modal-switch-job'); }
 
 // 系统内跳转：作业预警详情
-function openJobAlertDetail() {
+function openJobAlertDetail(source) {
+  var isTicket = source === 'ticket';
+  var tab = document.getElementById('job-alert-source-tab');
+  var title = document.getElementById('job-alert-source-title');
+  var badge = document.getElementById('job-alert-source-badge');
+  var extra = document.getElementById('job-alert-ticket-extra');
+  var section = document.getElementById('job-alert-source-section');
+  if (tab) tab.textContent = isTicket ? '作业票信息' : '备案信息';
+  if (title) title.textContent = isTicket ? '作业票信息' : '备案信息';
+  if (badge) { badge.textContent = '来源：' + (isTicket ? '智能作业票' : '作业备案'); badge.className = 'tag ' + (isTicket ? 'tag-purple' : 'tag-info'); }
+  if (extra) extra.style.display = isTicket ? 'block' : 'none';
+  if (section) section.classList.toggle('ticket-source', isTicket);
   navTo('job-alert-detail');
 }
 
@@ -257,6 +268,33 @@ function toggleAccessFields(prefix) {
     const onvifEl = document.getElementById(prefix + '-fields-onvif');
     if (onvifEl) onvifEl.style.display = 'block';
   }
+}
+
+// 通道数量控制业务平台可配置的通道上限；SIP等接入参数由视频底座维护。
+function updateChannelQuota() {
+  var input = document.getElementById('nvr-channel-count');
+  var progress = document.getElementById('channel-config-progress');
+  var button = document.getElementById('btn-config-channel');
+  if (!input || !progress || !button) return;
+  var configured = 2;
+  var total = Math.max(0, Number(input.value) || 0);
+  progress.textContent = '已配置 ' + configured + ' / ' + total;
+  button.disabled = total <= configured;
+  button.title = total <= configured ? '已达到接入通道数量上限' : '';
+  populateAvailableChannels(total, configured);
+}
+
+function populateAvailableChannels(total, configured) {
+  var select = document.getElementById('channel-number-select');
+  if (!select) return;
+  var options = '<option value="">请选择未配置通道</option>';
+  for (var i = configured + 1; i <= total; i += 1) options += '<option value="' + i + '">' + i + '</option>';
+  select.innerHTML = options;
+}
+
+function openChannelModal() {
+  updateChannelQuota();
+  if (typeof showModal === 'function') showModal('modal-camera-add');
 }
 
 // ===== 日常实时监控摄像头快速筛选 =====
