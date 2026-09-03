@@ -227,6 +227,84 @@ function toggleVDFields() {
   if (ballBlock) ballBlock.style.display = type === 'ball' ? 'block' : 'none';
 }
 
+// ===== 传感器型号及采集报警字段联动 =====
+var SENSOR_MODEL_OPTIONS = {
+  combustible: ['HK400(LoRa)', 'GT-GDC810', 'KG800B'],
+  oxygen: ['O2-200', 'MIC-500-O2'],
+  toxic: ['CO-100', 'H2S-200'],
+  temperature: ['通用-001', 'RS-WS-N01', 'TH-100'],
+  smoke: ['DH-HY-SA2GA-A', 'JTY-GF-JBF-VS10C（移动）', 'JTY-GF-JBF-VS11C', 'JBF-VH76N', 'JTY-GD-01', 'HM-610'],
+  liquid: ['NP-FSS101', 'NT8162C', 'MD-S401X', 'BW-LS05'],
+  
+  pressure: ['BW-PS016', 'MD-S122', 'NT8161C', 'NP-FSS100'],
+  flow: ['通用-001', 'LUGB-DN50'],
+  tilt: ['EN100-C-S'],
+  pm: ['JYYCNEW01'],
+  power: ['DH-HY-SDM32A-1N', 'DH-HY-SDM32A-2', 'DH-HY-SDM32A-3N', 'DH-HY-SDM32A-4'],
+  
+};
+
+var SENSOR_CONFIG_FIELDS = {
+  combustible:
+    '<div class="form-item"><label>报警条件<span class="req">*</span></label><select><option>大于等于</option><option>大于</option></select></div>' +
+    '<div class="form-item"><label>一级报警阈值<span class="req">*</span></label><div class="input-unit"><input type="number" value="20" min="0" step="0.1"><span>%LEL</span></div></div>' +
+    '<div class="form-item"><label>二级报警阈值<span class="req">*</span></label><div class="input-unit"><input type="number" value="40" min="0" step="0.1"><span>%LEL</span></div></div>',
+  oxygen:
+    '<div class="form-item"><label>低限报警阈值<span class="req">*</span></label><div class="input-unit"><input type="number" value="19.5" min="0" step="0.1"><span>%</span></div></div>' +
+    '<div class="form-item"><label>高限报警阈值<span class="req">*</span></label><div class="input-unit"><input type="number" value="23.5" min="0" step="0.1"><span>%</span></div></div>',
+  toxic:
+    '<div class="form-item"><label>气体类型<span class="req">*</span></label><select><option>一氧化碳（CO）</option><option>硫化氢（H₂S）</option><option>氨气（NH₃）</option></select></div>' +
+    '<div class="form-item"><label>报警条件<span class="req">*</span></label><select><option>大于等于</option><option>大于</option></select></div>' +
+    '<div class="form-item"><label>报警阈值<span class="req">*</span></label><div class="input-unit"><input type="number" value="20" min="0" step="0.1"><span>ppm</span></div></div>',
+  temperature:
+    '<div class="form-item"><label>温度下限</label><div class="input-unit"><input type="number" value="-10" step="0.1"><span>℃</span></div></div>' +
+    '<div class="form-item"><label>温度上限</label><div class="input-unit"><input type="number" value="50" step="0.1"><span>℃</span></div></div>' +
+    '<div class="form-item"><label>湿度下限</label><div class="input-unit"><input type="number" value="20" min="0" step="0.1"><span>%RH</span></div></div>' +
+    '<div class="form-item"><label>湿度上限</label><div class="input-unit"><input type="number" value="80" min="0" step="0.1"><span>%RH</span></div></div>',
+  smoke:
+    '<div class="form-item"><label>报警条件<span class="req">*</span></label><select><option>检测到烟雾</option></select></div>' +
+    '<div class="form-item"><label>持续时长<span class="req">*</span></label><div class="input-unit"><input type="number" value="5" min="0" step="1"><span>秒</span></div><div class="hint">持续达到该时长后触发报警</div></div>',
+  
+  liquid:
+    '<div class="form-item"><label>液位报警条件<span class="req">*</span></label><select><option>高于</option><option>低于</option><option>区间外</option></select></div>' +
+    '<div class="form-item"><label>液位阈值<span class="req">*</span></label><div class="input-unit"><input type="number" value="4.5" min="0" step="0.1"><span>m</span></div></div>' +
+    '<div class="form-item"><label>倾角报警条件<span class="req">*</span></label><select><option>大于</option><option>大于等于</option></select></div>' +
+    '<div class="form-item"><label>倾角阈值<span class="req">*</span></label><div class="input-unit"><input type="number" value="10" min="0" step="0.1"><span>°</span></div></div>',
+  
+  pressure:
+    '<div class="form-item"><label>压力下限</label><div class="input-unit"><input type="number" value="0.2" min="0" step="0.01"><span>MPa</span></div></div>' +
+    '<div class="form-item"><label>压力上限</label><div class="input-unit"><input type="number" value="1.0" min="0" step="0.01"><span>MPa</span></div></div>',
+  flow:
+    '<div class="form-item"><label>流量报警条件<span class="req">*</span></label><select><option>大于等于</option><option>小于等于</option><option>区间外</option></select></div>' +
+    '<div class="form-item"><label>流量阈值<span class="req">*</span></label><div class="input-unit"><input type="number" value="10" min="0" step="0.1"><span>m³/h</span></div></div>',
+  tilt:
+    '<div class="form-item"><label>倾角报警条件<span class="req">*</span></label><select><option>大于等于</option><option>大于</option></select></div>' +
+    '<div class="form-item"><label>倾角阈值<span class="req">*</span></label><div class="input-unit"><input type="number" value="10" min="0" step="0.1"><span>°</span></div></div>',
+  pm:
+    '<div class="form-item"><label>颗粒物类型<span class="req">*</span></label><select><option>PM2.5</option><option>PM10</option><option>TSP</option></select></div>' +
+    '<div class="form-item"><label>报警阈值<span class="req">*</span></label><div class="input-unit"><input type="number" value="75" min="0" step="0.1"><span>μg/m³</span></div></div>',
+  power:
+    '<div class="form-item"><label>监测参数<span class="req">*</span></label><select><option>剩余电流</option><option>温度</option><option>电压</option><option>电流</option><option>功率</option></select></div>' +
+    '<div class="form-item"><label>报警阈值<span class="req">*</span></label><input type="text" placeholder="如 剩余电流≥300mA"></div>',
+};
+
+function updateSensorConfigFields() {
+  var typeSelect = document.getElementById('sensor-type-select');
+  var modelSelect = document.getElementById('sensor-model-select');
+  var dynamicFields = document.getElementById('sensor-dynamic-fields');
+  if (!typeSelect || !modelSelect || !dynamicFields) return;
+
+  var type = typeSelect.value;
+  var currentModel = modelSelect.value;
+  var models = SENSOR_MODEL_OPTIONS[type] || [];
+  modelSelect.innerHTML = '<option value="">' + (type ? '请选择设备型号' : '请先选择传感器类型') + '</option>' +
+    models.map(function(model) { return '<option value="' + model + '">' + model + '</option>'; }).join('');
+  if (models.indexOf(currentModel) !== -1) modelSelect.value = currentModel;
+
+  dynamicFields.innerHTML = SENSOR_CONFIG_FIELDS[type] ||
+    '<div class="form-item full"><div class="hint">请选择传感器类型，系统将展示对应的报警条件和阈值配置</div></div>';
+}
+
 // ===== 布控球气体监测字段切换 =====
 function toggleBallGasFields() {
   const has = document.getElementById('ball-gas-select').value === 'yes';
@@ -295,6 +373,28 @@ function populateAvailableChannels(total, configured) {
 function openChannelModal() {
   updateChannelQuota();
   if (typeof showModal === 'function') showModal('modal-camera-add');
+}
+
+function openIPCChannelModal() {
+  var select = document.getElementById('channel-number-select');
+  updateIPCChannelQuota();
+  if (typeof showModal === 'function') showModal('modal-camera-add');
+}
+
+function updateIPCChannelQuota() {
+  var input = document.getElementById('ipc-channel-count');
+  var progress = document.getElementById('ipc-channel-config-progress');
+  var button = document.getElementById('btn-config-ipc-channel');
+  var select = document.getElementById('channel-number-select');
+  if (!input || !progress || !button) return;
+  var configured = 0;
+  var total = Math.max(0, Number(input.value) || 0);
+  progress.textContent = '已配置 ' + configured + ' / ' + total;
+  button.disabled = total <= configured;
+  if (!select) return;
+  var options = '<option value="">请选择未配置通道</option>';
+  for (var i = configured + 1; i <= total; i += 1) options += '<option value="' + i + '">' + i + '</option>';
+  select.innerHTML = options;
 }
 
 // ===== 日常实时监控摄像头快速筛选 =====

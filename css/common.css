@@ -184,6 +184,9 @@ td.center { text-align:center; }
 .form-item input::placeholder { color:var(--text-muted); }
 .form-item .hint { font-size:12px; color:var(--text-muted); margin-top:4px; }
 .form-item input[readonly] { background:#f5f5f5; color:var(--text-muted); cursor:not-allowed; }
+.input-unit { display:flex; align-items:center; }
+.input-unit input { flex:1; min-width:0; border-radius:var(--radius) 0 0 var(--radius); }
+.input-unit span { height:34px; min-width:42px; padding:0 10px; border:1px solid #d9d9d9; border-left:0; border-radius:0 var(--radius) var(--radius) 0; background:#fafafa; color:var(--text-secondary); font-size:12px; display:flex; align-items:center; justify-content:center; white-space:nowrap; }
 .form-section-title { font-size:14px; font-weight:600; color:var(--text); margin:24px 0 16px; padding-bottom:8px; border-bottom:1px solid var(--border-split); display:flex; align-items:center; gap:8px; }
 .form-section { margin-bottom:28px; }
 .form-section-title { padding-left:10px; border-left:3px solid var(--primary); }
