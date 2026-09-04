@@ -253,9 +253,8 @@ var SENSOR_CONFIG_FIELDS = {
     '<div class="form-item"><label>低限报警阈值<span class="req">*</span></label><div class="input-unit"><input type="number" value="19.5" min="0" step="0.1"><span>%</span></div></div>' +
     '<div class="form-item"><label>高限报警阈值<span class="req">*</span></label><div class="input-unit"><input type="number" value="23.5" min="0" step="0.1"><span>%</span></div></div>',
   toxic:
-    '<div class="form-item"><label>气体类型<span class="req">*</span></label><select><option>一氧化碳（CO）</option><option>硫化氢（H₂S）</option><option>氨气（NH₃）</option></select></div>' +
-    '<div class="form-item"><label>报警条件<span class="req">*</span></label><select><option>大于等于</option><option>大于</option></select></div>' +
-    '<div class="form-item"><label>报警阈值<span class="req">*</span></label><div class="input-unit"><input type="number" value="20" min="0" step="0.1"><span>ppm</span></div></div>',
+    '<div class="form-item full"><div class="sensor-config-header"><div><label>气体测点配置<span class="req">*</span></label><div class="hint">一个传感器可配置多个气体测点，各气体分别设置报警条件和阈值</div></div><button class="btn btn-sm" type="button" onclick="addToxicGasRow()">＋ 添加气体</button></div>' +
+    '<div class="sensor-config-table-wrap"><table class="sensor-config-table"><thead><tr><th>气体类型</th><th>报警条件</th><th>报警阈值</th><th>恢复阈值</th><th style="width:64px">操作</th></tr></thead><tbody id="toxic-gas-rows"></tbody></table></div></div>',
   temperature:
     '<div class="form-item"><label>温度下限</label><div class="input-unit"><input type="number" value="-10" step="0.1"><span>℃</span></div></div>' +
     '<div class="form-item"><label>温度上限</label><div class="input-unit"><input type="number" value="50" step="0.1"><span>℃</span></div></div>' +
@@ -284,9 +283,96 @@ var SENSOR_CONFIG_FIELDS = {
     '<div class="form-item"><label>颗粒物类型<span class="req">*</span></label><select><option>PM2.5</option><option>PM10</option><option>TSP</option></select></div>' +
     '<div class="form-item"><label>报警阈值<span class="req">*</span></label><div class="input-unit"><input type="number" value="75" min="0" step="0.1"><span>μg/m³</span></div></div>',
   power:
-    '<div class="form-item"><label>监测参数<span class="req">*</span></label><select><option>剩余电流</option><option>温度</option><option>电压</option><option>电流</option><option>功率</option></select></div>' +
-    '<div class="form-item"><label>报警阈值<span class="req">*</span></label><input type="text" placeholder="如 剩余电流≥300mA"></div>',
+    '<div class="form-item full"><div class="sensor-config-header"><div><label>用电测点配置<span class="req">*</span></label><div class="hint">一个监测模块可包含多个电气测点，各参数分别设置报警条件和阈值</div></div><button class="btn btn-sm" type="button" onclick="addPowerPointRow()">＋ 添加测点</button></div>' +
+    '<div class="sensor-config-table-wrap"><table class="sensor-config-table"><thead><tr><th>监测参数</th><th>报警条件</th><th>报警阈值</th><th>恢复阈值</th><th style="width:64px">操作</th></tr></thead><tbody id="power-point-rows"></tbody></table></div></div>',
 };
+
+var toxicGasRows = [
+  { gas: 'co', customGas: '', condition: '大于等于', alarm: 20, recover: 15, unit: 'ppm' },
+  { gas: 'h2s', customGas: '', condition: '大于等于', alarm: 10, recover: 5, unit: 'ppm' },
+  { gas: 'nh3', customGas: '', condition: '大于等于', alarm: 25, recover: 20, unit: 'ppm' }
+];
+
+var powerPointRows = [
+  { key: 'residual', condition: '大于等于', alarm: 300, recover: 200, unit: 'mA' },
+  { key: 'temperature', condition: '大于等于', alarm: 70, recover: 60, unit: '℃' },
+  { key: 'voltage', condition: '大于等于', alarm: 250, recover: 230, unit: 'V' }
+];
+
+function renderGasTypeCell(row, idx, gasNames) {
+  if (row.gas === 'other') {
+    return '<div class="gas-custom-input"><input type="text" value="' + (row.customGas || '') + '" placeholder="请输入气体名称" onchange="updateToxicGasRow(' + idx + ', \'customGas\', this.value)"><button class="btn-text" type="button" onclick="updateToxicGasRow(' + idx + ', \'gas\', \'co\'); renderToxicGasRows()">选择</button></div>';
+  }
+  return '<select onchange="updateToxicGasRow(' + idx + ', \'gas\', this.value); renderToxicGasRows()">' +
+    Object.keys(gasNames).map(function(key) { return '<option value="' + key + '"' + (row.gas === key ? ' selected' : '') + '>' + gasNames[key] + '</option>'; }).join('') +
+    '</select>';
+}
+
+function renderToxicGasRows() {
+  var tbody = document.getElementById('toxic-gas-rows');
+  if (!tbody) return;
+  var gasNames = { co: '一氧化碳（CO）', h2s: '硫化氢（H₂S）', nh3: '氨气（NH₃）', other: '其他气体' };
+  tbody.innerHTML = toxicGasRows.map(function(row, idx) {
+    return '<tr>' +
+      '<td>' + renderGasTypeCell(row, idx, gasNames) + '</td>' +
+      '<td><select onchange="updateToxicGasRow(' + idx + ', \'condition\', this.value)"><option' + (row.condition === '大于等于' ? ' selected' : '') + '>大于等于</option><option' + (row.condition === '大于' ? ' selected' : '') + '>大于</option><option' + (row.condition === '小于等于' ? ' selected' : '') + '>小于等于</option><option' + (row.condition === '小于' ? ' selected' : '') + '>小于</option></select></td>' +
+      '<td><div class="input-unit"><input type="number" min="0" step="0.1" value="' + row.alarm + '" onchange="updateToxicGasRow(' + idx + ', \'alarm\', this.value)"><span>' + row.unit + '</span></div></td>' +
+      '<td><div class="input-unit"><input type="number" min="0" step="0.1" value="' + row.recover + '" onchange="updateToxicGasRow(' + idx + ', \'recover\', this.value)"><span>' + row.unit + '</span></div></td>' +
+      '<td class="center"><button class="btn-text danger" type="button" onclick="removeToxicGasRow(' + idx + ')">删除</button></td>' +
+    '</tr>';
+  }).join('');
+}
+
+function updateToxicGasRow(index, field, value) {
+  if (!toxicGasRows[index]) return;
+  toxicGasRows[index][field] = field === 'alarm' || field === 'recover' ? Number(value) : value;
+}
+
+function addToxicGasRow() {
+  toxicGasRows.push({ gas: 'other', customGas: '', condition: '大于等于', alarm: 20, recover: 15, unit: 'ppm' });
+  renderToxicGasRows();
+}
+
+function removeToxicGasRow(index) {
+  if (toxicGasRows.length <= 1) { alert('至少保留一个气体测点'); return; }
+  toxicGasRows.splice(index, 1);
+  renderToxicGasRows();
+}
+
+function renderPowerPointRows() {
+  var tbody = document.getElementById('power-point-rows');
+  if (!tbody) return;
+  var parameters = { residual: ['剩余电流', 'mA'], temperature: ['温度', '℃'], voltage: ['电压', 'V'], current: ['电流', 'A'], power: ['功率', 'kW'], other: ['其他参数', ''] };
+  tbody.innerHTML = powerPointRows.map(function(row, idx) {
+    var paramOptions = Object.keys(parameters).map(function(key) { return '<option value="' + key + '"' + (row.key === key ? ' selected' : '') + '>' + parameters[key][0] + '</option>'; }).join('');
+    var parameterCell = row.key === 'other'
+      ? '<div class="gas-custom-input"><input type="text" value="' + (row.customParameter || '') + '" placeholder="请输入监测参数" onchange="updatePowerPointRow(' + idx + ', \'customParameter\', this.value)"></div>'
+      : '<select onchange="updatePowerPointRow(' + idx + ', \'key\', this.value); renderPowerPointRows()">' + paramOptions + '</select>';
+    return '<tr><td>' + parameterCell + '</td>' +
+      '<td><select onchange="updatePowerPointRow(' + idx + ', \'condition\', this.value)"><option' + (row.condition === '大于等于' ? ' selected' : '') + '>大于等于</option><option' + (row.condition === '大于' ? ' selected' : '') + '>大于</option><option' + (row.condition === '小于等于' ? ' selected' : '') + '>小于等于</option><option' + (row.condition === '小于' ? ' selected' : '') + '>小于</option></select></td>' +
+      '<td><div class="input-unit"><input type="number" min="0" step="0.1" value="' + row.alarm + '" onchange="updatePowerPointRow(' + idx + ', \'alarm\', this.value)"><span>' + row.unit + '</span></div></td>' +
+      '<td><div class="input-unit"><input type="number" min="0" step="0.1" value="' + row.recover + '" onchange="updatePowerPointRow(' + idx + ', \'recover\', this.value)"><span>' + row.unit + '</span></div></td>' +
+      '<td class="center"><button class="btn-text danger" type="button" onclick="removePowerPointRow(' + idx + ')">删除</button></td></tr>';
+  }).join('');
+}
+
+function updatePowerPointRow(index, field, value) {
+  if (!powerPointRows[index]) return;
+  powerPointRows[index][field] = field === 'alarm' || field === 'recover' ? Number(value) : value;
+  var units = { residual: 'mA', temperature: '℃', voltage: 'V', current: 'A', power: 'kW', other: '' };
+  if (field === 'key') powerPointRows[index].unit = units[value] || '';
+}
+
+function addPowerPointRow() {
+  powerPointRows.push({ key: 'other', customParameter: '', condition: '大于等于', alarm: 0, recover: 0, unit: '' });
+  renderPowerPointRows();
+}
+
+function removePowerPointRow(index) {
+  if (powerPointRows.length <= 1) { alert('至少保留一个用电测点'); return; }
+  powerPointRows.splice(index, 1);
+  renderPowerPointRows();
+}
 
 function updateSensorConfigFields() {
   var typeSelect = document.getElementById('sensor-type-select');
@@ -303,6 +389,15 @@ function updateSensorConfigFields() {
 
   dynamicFields.innerHTML = SENSOR_CONFIG_FIELDS[type] ||
     '<div class="form-item full"><div class="hint">请选择传感器类型，系统将展示对应的报警条件和阈值配置</div></div>';
+  if (type === 'toxic') renderToxicGasRows();
+  if (type === 'power') {
+    powerPointRows = [
+      { key: 'residual', parameter: '剩余电流', condition: '大于等于', alarm: 300, recover: 200, unit: 'mA' },
+      { key: 'temperature', parameter: '温度', condition: '大于等于', alarm: 70, recover: 60, unit: '℃' },
+      { key: 'voltage', parameter: '电压', condition: '大于等于', alarm: 250, recover: 230, unit: 'V' }
+    ];
+    renderPowerPointRows();
+  }
 }
 
 // ===== 布控球气体监测字段切换 =====

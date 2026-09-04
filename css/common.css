@@ -187,6 +187,16 @@ td.center { text-align:center; }
 .input-unit { display:flex; align-items:center; }
 .input-unit input { flex:1; min-width:0; border-radius:var(--radius) 0 0 var(--radius); }
 .input-unit span { height:34px; min-width:42px; padding:0 10px; border:1px solid #d9d9d9; border-left:0; border-radius:0 var(--radius) var(--radius) 0; background:#fafafa; color:var(--text-secondary); font-size:12px; display:flex; align-items:center; justify-content:center; white-space:nowrap; }
+.sensor-config-header { display:flex; align-items:flex-start; justify-content:space-between; gap:16px; margin-bottom:8px; }
+.sensor-config-table-wrap { overflow-x:auto; border:1px solid var(--border-split); border-radius:var(--radius); }
+.sensor-config-table { width:100%; min-width:720px; border-collapse:collapse; font-size:13px; }
+.sensor-config-table th { background:#fafbfc; padding:9px 10px; text-align:left; font-weight:600; color:var(--text); border-bottom:1px solid var(--border-split); white-space:nowrap; }
+.sensor-config-table td { padding:8px 10px; border-bottom:1px solid var(--border-split); color:var(--text); vertical-align:middle; }
+.sensor-config-table tbody tr:last-child td { border-bottom:0; }
+.sensor-config-table select, .sensor-config-table input { height:32px; }
+.sensor-config-table .input-unit span { height:32px; }
+.gas-custom-input { display:flex; align-items:center; gap:6px; min-width:190px; }
+.gas-custom-input input { flex:1; min-width:0; }
 .form-section-title { font-size:14px; font-weight:600; color:var(--text); margin:24px 0 16px; padding-bottom:8px; border-bottom:1px solid var(--border-split); display:flex; align-items:center; gap:8px; }
 .form-section { margin-bottom:28px; }
 .form-section-title { padding-left:10px; border-left:3px solid var(--primary); }
